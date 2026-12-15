@@ -1,0 +1,13 @@
+.cache/
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+/state/
+secrets.json
+cloud-secrets.json
+*.mp4
+*.mov
+*.mkv
+*.webm

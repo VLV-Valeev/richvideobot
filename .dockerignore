@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!run_local.py
+!src/
+!src/videobot1/
+!src/videobot1/__main__.py
+!src/videobot1/bot.py
+!src/videobot1/cloud.py
+!src/videobot1/render.py
