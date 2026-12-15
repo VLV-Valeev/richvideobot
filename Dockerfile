@@ -1,9 +1,20 @@
-FROM alpine:edge
+FROM alpine:edge AS bot-api
 RUN printf '%s\n' \
       'https://dl-cdn.alpinelinux.org/alpine/edge/main' \
       'https://dl-cdn.alpinelinux.org/alpine/edge/community' \
       '@testing https://dl-cdn.alpinelinux.org/alpine/edge/testing' > /etc/apk/repositories \
-    && apk add --no-cache ca-certificates python3 ffmpeg telegram-bot-api@testing \
+    && mkdir -p /telegram/etc/apk \
+    && cp -a /etc/apk/keys /etc/apk/repositories /telegram/etc/apk/ \
+    && apk --root /telegram --initdb add --no-cache --no-scripts telegram-bot-api@testing
+
+FROM alpine:3.25
+# Keep the Edge loader and libraries private to the Bot API process.
+COPY --from=bot-api /telegram/ /opt/telegram/
+RUN apk add --no-cache ca-certificates python3 ffmpeg \
+    && printf '%s\n' '#!/bin/sh' \
+      'exec /opt/telegram/lib/ld-musl-*.so.1 --library-path /opt/telegram/lib:/opt/telegram/usr/lib /opt/telegram/usr/bin/telegram-bot-api "$@"' \
+      > /usr/bin/telegram-bot-api \
+    && chmod 0755 /usr/bin/telegram-bot-api \
     && addgroup -S -g 10001 videobot \
     && adduser -S -D -H -u 10001 -G videobot videobot \
     && install -d -m 0700 -o 10001 -g 10001 /state \

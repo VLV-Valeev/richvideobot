@@ -16,6 +16,8 @@ After cloning and reviewing this repository, open a real SSH terminal in the clo
 sudo ./install.sh
 ```
 
+If the first install stopped at the Docker build with `so:libxml2.so.2 (no such package)`, run `git pull --ff-only` in the same clone, then rerun the installer. You do not need to reinstall Docker or delete any volumes.
+
 The installer targets **Ubuntu 24.04 LTS and 26.04 LTS on x86_64/amd64**, with systemd. Other Ubuntu releases (including future ones), ARM64, other distributions, WSL and container/chroot installs are not supported. Run `./install.sh --check` for a read-only host preflight. Use a server with outbound access to Ubuntu package mirrors, Docker Hub, Alpine mirrors and Telegram. One CPU and about 1 GB RAM are a starting point for light use, not a guarantee for large or complex videos; allow several GB of free disk space for the image, input, output and Telegram’s file cache.
 
 Have a token from BotFather, your own **numeric Telegram user ID**, and your `api_id` and `api_hash` from Telegram’s application settings (`my.telegram.org`). The installer prompts for all four with echo disabled. Do not paste them into shell commands, chat, source files, or Git. If Docker is missing, it installs Ubuntu’s `docker.io` and `docker-buildx` from Universe, with CA certificates. It enables the local system Docker service, builds the application image, and starts the bot with a restart policy. No port needs to be opened or forwarded. The Local Bot API is bound to `127.0.0.1:8081` **inside** the container and is not published to the host. The same container runs both the API and the worker unprivileged.
@@ -41,7 +43,7 @@ For updates, wait for the bot to be idle, back up the volume, and keep a copy of
 
 ## Packages and verification
 
-The image uses the Docker Official Image `alpine:edge` and `apk`’s normal signature verification. Python and FFmpeg come from Alpine’s main/community repositories; only `telegram-bot-api` is explicitly selected from Edge testing. Nothing is compiled. Edge testing is rolling and the package or its dependencies may change; a future build is not guaranteed to match a previous build. Keep the known-good image for rollback.
+The final image uses the Docker Official Image `alpine:3.25`. Python, FFmpeg and ffprobe come from that stable branch’s main/community repositories. A separate `alpine:edge` build stage installs `telegram-bot-api` from Edge testing along with its Edge dependencies. The Bot API uses its own loader and libraries under `/opt/telegram`; Edge repositories are not added to the stable system’s package manager. Both stages use `apk`’s normal signature verification, and nothing is compiled. The Bot API package still comes from a rolling repository, so future builds may use different packages or fail if the Edge package is unavailable. Keep a known-good image for rollback.
 
 Offline test command (Python 3.11+, Bash, FFmpeg with `libx264`, and ffprobe required):
 
@@ -49,6 +51,6 @@ Offline test command (Python 3.11+, Bash, FFmpeg with `libx264`, and ffprobe req
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-Tests use generated clips, fake credentials, and loopback test servers. Staging verification covered the Ubuntu 26.04 amd64 host preflight, signed Alpine packages (Bot API 10.5, FFmpeg 9.1 and Python 3.14.11), and all 20 tests in an isolated Alpine filesystem. A separate offline check verified hidden terminal input, private secret-file permissions, and a real Bot API HTTP listener bound only to loopback. A Docker build and full install, boot restart, live Telegram delivery, large-file throughput and an Ubuntu 24.04 host were not tested in staging.
+Tests use generated clips, fake credentials, and loopback test servers. Staging reproduced the old package failure and ran both revised package stages in separate checksum-verified Alpine amd64 chroots with package signature verification enabled. All 20 tests passed with the resulting FFmpeg 9.1 and Python 3.14.11. With dummy credentials and only loopback available, staging also verified hidden terminal input, private secret-file permissions, and startup and shutdown of the real Bot API 10.5 HTTP listener. These checks did not run a Docker build, complete an Ubuntu 24.04 host install, test reboot restart, or connect to live Telegram.
 
 Upstream references: the official Alpine package index (`pkgs.alpinelinux.org`), the Docker Alpine Official Image (`docker.io/library/alpine`), and the Telegram Bot API documentation (`core.telegram.org/bots/api`, “Using a Local Bot API Server”).
